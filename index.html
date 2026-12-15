@@ -137,6 +137,8 @@
       </div>
       <label>Banco inicial (horas, pode ser negativo, ex.: -1.5)</label>
       <input type="number" step="0.25" id="sBank">
+      <label>Nome do Atalho de alarme (app Atalhos)</label>
+      <input type="text" id="sShortcut" placeholder="Alarme Ponto">
       <p class="sub">O banco acumulado soma o saldo de cada semana já encerrada (feito − meta) mais esse valor inicial.</p>
       <div class="grid2" style="margin-top:8px">
         <button id="exportBtn">Exportar backup</button>
@@ -258,19 +260,27 @@
 
     const ex = $('tdExit'), exw = $('tdExitWeek');
     ex.classList.add('hide'); exw.classList.add('hide');
+    const alarmBtn = t => `<button class="small" data-alarm="${toHHMM(t)}">⏰ Alarme</button>`;
     if (c.open !== null){
       if (dRem > 0){
         const t = exitFor(c, dGoal);
-        ex.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar ${s.day}h</span>`;
+        ex.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar ${s.day}h</span>${alarmBtn(t)}`;
         ex.classList.remove('hide');
       }
       if (remain > 0){
         const tgt = c.net + remain; // líquido do dia que fecha a semana
         const t = exitFor(c, tgt);
         if (t !== null && t < 24*60){
-          exw.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar a semana</span>`;
+          exw.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar a semana</span>${alarmBtn(t)}`;
           exw.classList.remove('hide');
         }
+      }
+    } else if (c.p.length && dRem > 0){
+      // saiu (ex.: almoço) sem fechar o dia: sugere a volta após o intervalo
+      const t = c.p[c.p.length-1] + s.brk;
+      if (t < 24*60){
+        ex.innerHTML = `<span>Volta do intervalo às <b class="acc">${toHHMM(t)}</b></span>${alarmBtn(t)}`;
+        ex.classList.remove('hide');
       }
     }
     const note = $('tdNote');
@@ -336,6 +346,13 @@
     save(); render();
   }
 
+  // Alarme: roda o Atalho do iPhone passando o horário (ex.: "13:00")
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-alarm]'); if (!b) return;
+    const name = (db.s.shortcut || 'Alarme Ponto').trim();
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) + '&input=text&text=' + encodeURIComponent(b.dataset.alarm);
+  });
+
   $('punchNow').onclick = () => {
     const today = ymd(new Date());
     addTime(today, toHHMM(nowMin()));
@@ -361,6 +378,8 @@
     $(id).value = db.s[k];
     $(id).onchange = e => { const v = parseFloat(e.target.value); if (!isNaN(v)){ db.s[k]=v; save(); render(); } };
   });
+  $('sShortcut').value = db.s.shortcut || '';
+  $('sShortcut').onchange = e => { db.s.shortcut = e.target.value.trim(); save(); };
   $('exportBtn').onclick = () => {
     const blob = new Blob([JSON.stringify(db,null,1)],{type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
