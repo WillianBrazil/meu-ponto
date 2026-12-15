@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Ponto</title>
+<meta name="theme-color" content="#0f1720">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Ponto">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0f1720; --card:#17212c; --line:#243241; --text:#e8eef4; --muted:#8a9bab;
+    --accent:#3ea6ff; --ok:#34c47c; --warn:#f2b441; --bad:#ef5d5d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+  h1{font-size:20px;margin:0}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .big{font-size:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .sub{color:var(--muted);font-size:14px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0}
+  .row + .row{border-top:1px solid var(--line)}
+  .num{font-variant-numeric:tabular-nums;font-weight:600}
+  .ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)} .acc{color:var(--accent)}
+  .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0 4px}
+  .bar > i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+  button,.btn{appearance:none;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:600;
+    background:var(--line);color:var(--text);cursor:pointer}
+  button.primary{background:var(--accent);color:#04121f;width:100%;font-size:18px;padding:16px}
+  button.small{padding:6px 10px;font-size:14px;border-radius:9px}
+  button.ghost{background:transparent;color:var(--accent);padding:6px 8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);
+    border-radius:10px;padding:10px;width:100%}
+  input[type=time],input[type=date]{min-height:44px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  .chip{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);
+    border-radius:20px;padding:6px 6px 6px 12px;font-variant-numeric:tabular-nums}
+  .chip b{font-weight:600;font-size:12px;color:var(--muted)}
+  .chip button{padding:2px 8px;border-radius:12px;background:var(--line);font-size:13px}
+  .note{font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(242,180,65,.12);color:var(--warn);margin-top:8px}
+  .week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .day{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 0;cursor:pointer}
+  .day + .day{border-top:1px solid var(--line)}
+  .day .d{font-weight:600;font-size:14px}
+  .day .d small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+  .day .mini{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+  .day .mini i{display:block;height:100%;background:var(--accent)}
+  .day .t{font-size:12px;color:var(--muted);margin-top:3px}
+  .day.sel{background:rgba(62,166,255,.08);border-radius:10px;padding-left:6px;padding-right:6px}
+  details summary{cursor:pointer;color:var(--muted);font-size:14px}
+  .muted{color:var(--muted)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Meu Ponto</h1>
+    <span class="sub" id="clock"></span>
+  </div>
+
+  <!-- SEMANA -->
+  <section class="card">
+    <h2>Semana</h2>
+    <div class="big" id="wkRemain">--</div>
+    <div class="sub" id="wkRemainLbl">faltam para as 30h</div>
+    <div class="bar"><i id="wkBar" style="width:0"></i></div>
+    <div class="row"><span>Feito na semana</span><span class="num" id="wkDone">--</span></div>
+    <div class="row"><span>Banco acumulado</span><span class="num" id="bank">--</span></div>
+  </section>
+
+  <!-- HOJE -->
+  <section class="card">
+    <h2 id="todayTitle">Hoje</h2>
+    <div class="grid2">
+      <div><div class="sub">Trabalhado</div><div class="num" style="font-size:26px" id="tdNet">--</div></div>
+      <div><div class="sub" id="tdRemainLbl">Falta p/ 6h</div><div class="num" style="font-size:26px" id="tdRemain">--</div></div>
+    </div>
+    <div id="tdExit" class="row hide" style="margin-top:8px"></div>
+    <div id="tdExitWeek" class="row hide"></div>
+    <div id="tdNote" class="note hide"></div>
+    <div style="margin-top:14px"><button class="primary" id="punchNow">Bater agora</button></div>
+  </section>
+
+  <!-- EDITAR DIA -->
+  <section class="card">
+    <h2>Lançar / corrigir horários</h2>
+    <label for="editDate">Dia</label>
+    <input type="date" id="editDate">
+    <div class="chips" id="chips"></div>
+    <div id="dayCalc" class="sub"></div>
+    <label for="addTime">Adicionar horário</label>
+    <div style="display:flex;gap:8px">
+      <input type="time" id="addTime">
+      <button id="addBtn">Adicionar</button>
+    </div>
+    <details style="margin-top:12px">
+      <summary>Colar horários do comprovante</summary>
+      <p class="sub">Escreva ou cole os horários do papel (ex.: <span class="num">07:02 12:01 13:00 17:05</span>). No iPhone dá para apontar a câmera para o comprovante, tocar no ícone de texto e copiar.</p>
+      <textarea id="paste" rows="3" placeholder="07:00 12:00 13:00 17:00"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="pasteBtn">Usar estes horários</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- DIAS DA SEMANA -->
+  <section class="card">
+    <div class="week-nav">
+      <button class="ghost" id="prevWk">‹ Anterior</button>
+      <h2 style="margin:0" id="wkLabel"></h2>
+      <button class="ghost" id="nextWk">Próxima ›</button>
+    </div>
+    <div id="days"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="card">
+    <details>
+      <summary>Ajustes e backup</summary>
+      <div class="grid2">
+        <div><label>Meta semanal (h)</label><input type="number" step="0.5" id="sWeek"></div>
+        <div><label>Meta diária (h)</label><input type="number" step="0.5" id="sDay"></div>
+        <div><label>Intervalo obrigatório acima de (h)</label><input type="number" step="0.5" id="sThr"></div>
+        <div><label>Duração do intervalo (min)</label><input type="number" step="5" id="sBrk"></div>
+      </div>
+      <label>Banco inicial (horas, pode ser negativo, ex.: -1.5)</label>
+      <input type="number" step="0.25" id="sBank">
+      <p class="sub">O banco acumulado soma o saldo de cada semana já encerrada (feito − meta) mais esse valor inicial.</p>
+      <div class="grid2" style="margin-top:8px">
+        <button id="exportBtn">Exportar backup</button>
+        <button id="importBtn">Importar backup</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" class="hide">
+      <p class="sub">Os dados ficam só neste celular. Faça um backup de vez em quando.</p>
+    </details>
+  </section>
+</main>
+
+<script>
+(() => {
+  const KEY = 'meuponto.v1';
+  const DEF = { week: 30, day: 6, thr: 6, brk: 60, bank: 0 };
+  let db = load();
+  let viewMonday = mondayOf(new Date());
+  let editDate = ymd(new Date());
+
+  function load(){
+    try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) { d.s = {...DEF, ...d.s}; return d; } } catch(e){}
+    return { days:{}, s:{...DEF} };
+  }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+
+  // ---------- datas ----------
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function parseYmd(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+  function mondayOf(d){ const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); return x; }
+  function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+  const WD = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+  const toHHMM = m => { m=Math.round(m); m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+  function dur(m, sign){
+    const neg = m < 0; m = Math.round(Math.abs(m));
+    const s = Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');
+    return (neg ? '−' : (sign && m>0 ? '+' : '')) + s;
+  }
+  const nowMin = () => { const n=new Date(); return n.getHours()*60+n.getMinutes(); };
+
+  // ---------- cálculo de um dia ----------
+  // punches: lista de "HH:MM" ordenada; pares entrada/saída.
+  // Se ficar uma entrada em aberto e o dia for hoje, conta até agora.
+  function calcDay(date){
+    const s = db.s;
+    const p = (db.days[date] || []).map(toMin).sort((a,b)=>a-b);
+    const isToday = date === ymd(new Date());
+    let gross = 0, open = null;
+    for (let i=0;i<p.length;i+=2){
+      if (i+1 < p.length) gross += p[i+1]-p[i];
+      else open = p[i];
+    }
+    const closedGross = gross;
+    let end = p.length ? p[p.length-1] : null;
+    if (open !== null && isToday){ const n = nowMin(); if (n > open){ gross += n-open; end = n; } }
+    const span = p.length ? end - p[0] : 0;
+    const breaks = Math.max(0, span - gross);
+    const thr = s.thr*60, brk = s.brk;
+    let deduct = 0;
+    if (gross > thr && breaks < brk) deduct = brk - breaks;
+    const net = Math.max(0, gross - deduct);
+    return { p, gross, closedGross, open, isToday, breaks, deduct, net, oddClosed: open!==null && !isToday };
+  }
+
+  // Horário em que o líquido do dia chega a "target" minutos, com a entrada aberta.
+  function exitFor(c, target){
+    if (c.open === null) return null;
+    const thr = db.s.thr*60, brk = db.s.brk;
+    // pausas já feitas antes da entrada aberta
+    const prevBreaks = c.p.length > 1 ? (c.open - c.p[0]) - c.closedGross : 0;
+    // até o limite (6h) não há desconto; acima dele, o intervalo que faltar é descontado
+    const G = target <= thr ? target : target + Math.max(0, brk - prevBreaks);
+    return c.open + (G - c.closedGross);
+  }
+
+  function weekCalc(monday){
+    let total = 0; const days = [];
+    for (let i=0;i<7;i++){ const d = ymd(addDays(monday,i)); const c = calcDay(d); days.push([d,c]); total += c.net; }
+    return { total, days };
+  }
+
+  function bankBalance(){
+    // soma saldo de todas as semanas encerradas que têm registro
+    const curMon = ymd(mondayOf(new Date()));
+    const mons = new Set(Object.keys(db.days).filter(k => (db.days[k]||[]).length).map(k => ymd(mondayOf(parseYmd(k)))));
+    let bal = db.s.bank*60;
+    mons.forEach(m => { if (m < curMon) bal += weekCalc(parseYmd(m)).total - db.s.week*60; });
+    return bal;
+  }
+
+  // ---------- render ----------
+  const $ = id => document.getElementById(id);
+
+  function render(){
+    const s = db.s, today = ymd(new Date());
+    $('clock').textContent = new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})+' · '+toHHMM(nowMin());
+
+    // semana atual
+    const wk = weekCalc(mondayOf(new Date()));
+    const goal = s.week*60, remain = goal - wk.total;
+    $('wkRemain').textContent = remain > 0 ? dur(remain) : dur(-remain,true);
+    $('wkRemain').className = 'big ' + (remain > 0 ? '' : 'ok');
+    $('wkRemainLbl').textContent = remain > 0 ? `faltam para as ${s.week}h` : `meta das ${s.week}h batida · extra na semana`;
+    $('wkBar').style.width = Math.min(100, wk.total/goal*100)+'%';
+    $('wkDone').textContent = dur(wk.total) + ' de ' + s.week + 'h';
+    const bank = bankBalance();
+    $('bank').textContent = dur(bank,true);
+    $('bank').className = 'num ' + (bank<0?'bad':bank>0?'ok':'');
+
+    // hoje
+    const c = calcDay(today);
+    $('todayTitle').textContent = 'Hoje · ' + (c.open!==null ? 'trabalhando desde '+toHHMM(c.open) : c.p.length ? 'fora' : 'sem registro');
+    $('tdNet').textContent = dur(c.net);
+    const dGoal = s.day*60, dRem = dGoal - c.net;
+    $('tdRemainLbl').textContent = dRem > 0 ? `Falta p/ ${s.day}h` : 'Extra hoje';
+    $('tdRemain').textContent = dRem > 0 ? dur(dRem) : dur(-dRem,true);
+    $('tdRemain').className = 'num ' + (dRem>0?'':'ok');
+    $('punchNow').textContent = c.open!==null ? 'Bater saída agora ('+toHHMM(nowMin())+')' : 'Bater entrada agora ('+toHHMM(nowMin())+')';
+
+    const ex = $('tdExit'), exw = $('tdExitWeek');
+    ex.classList.add('hide'); exw.classList.add('hide');
+    if (c.open !== null){
+      if (dRem > 0){
+        const t = exitFor(c, dGoal);
+        ex.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar ${s.day}h</span>`;
+        ex.classList.remove('hide');
+      }
+      if (remain > 0){
+        const tgt = c.net + remain; // líquido do dia que fecha a semana
+        const t = exitFor(c, tgt);
+        if (t !== null && t < 24*60){
+          exw.innerHTML = `<span>Sai às <b class="acc">${toHHMM(t)}</b> para fechar a semana</span>`;
+          exw.classList.remove('hide');
+        }
+      }
+    }
+    const note = $('tdNote');
+    if (c.deduct > 0){
+      note.textContent = `Passou de ${s.thr}h sem ${s.brk} min de intervalo: ${dur(c.deduct)} descontado(s) do dia.`;
+      note.classList.remove('hide');
+    } else if (c.open !== null && c.gross <= s.thr*60 && c.breaks < s.brk){
+      note.textContent = `Se passar de ${s.thr}h hoje, precisa de ${s.brk} min de intervalo (já fez ${dur(c.breaks)}). Sem ele, a diferença é descontada.`;
+      note.classList.remove('hide');
+    } else note.classList.add('hide');
+
+    renderEditor();
+    renderWeek();
+  }
+
+  function renderEditor(){
+    $('editDate').value = editDate;
+    const list = (db.days[editDate]||[]).slice().sort();
+    const chips = $('chips'); chips.innerHTML = '';
+    if (!list.length) chips.innerHTML = '<span class="sub">Nenhum horário neste dia.</span>';
+    list.forEach((t,i) => {
+      const el = document.createElement('span'); el.className='chip';
+      el.innerHTML = `<b>${i%2===0?'Entrada':'Saída'}</b>${t}<button aria-label="Apagar ${t}">✕</button>`;
+      el.querySelector('button').onclick = () => { if (confirm('Apagar '+t+'?')){ removeTime(editDate,t); } };
+      chips.appendChild(el);
+    });
+    const c = calcDay(editDate);
+    let txt = list.length ? `Bruto ${dur(c.gross)} · intervalo ${dur(c.breaks)}` : '';
+    if (c.deduct) txt += ` · desconto ${dur(c.deduct)}`;
+    if (list.length) txt += ` · <b>vale ${dur(c.net)}</b>`;
+    if (c.oddClosed) txt += ` <span class="warn">· falta uma saída</span>`;
+    $('dayCalc').innerHTML = txt;
+  }
+
+  function renderWeek(){
+    const s = db.s;
+    const wk = weekCalc(viewMonday);
+    const end = addDays(viewMonday,6);
+    $('wkLabel').textContent = viewMonday.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' – '+end.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' · '+dur(wk.total);
+    const box = $('days'); box.innerHTML='';
+    wk.days.forEach(([d,c],i) => {
+      const el = document.createElement('div');
+      el.className = 'day' + (d===editDate?' sel':'');
+      const pct = Math.min(100, c.net/(s.day*60)*100);
+      const times = c.p.map(toHHMM).join(' · ') || '—';
+      el.innerHTML = `<div class="d">${WD[i]}<small>${d.slice(8)}/${d.slice(5,7)}</small></div>
+        <div><div class="mini"><i style="width:${pct}%"></i></div><div class="t">${times}${c.deduct?' <span class="warn">(−'+dur(c.deduct)+' intervalo)</span>':''}${c.oddClosed?' <span class="warn">falta saída</span>':''}</div></div>
+        <div class="num">${c.p.length?dur(c.net):''}</div>`;
+      el.onclick = () => { editDate = d; render(); $('editDate').scrollIntoView({behavior:'smooth',block:'center'}); };
+      box.appendChild(el);
+    });
+  }
+
+  // ---------- ações ----------
+  function addTime(date, t){
+    const arr = db.days[date] || (db.days[date] = []);
+    if (!arr.includes(t)) arr.push(t);
+    arr.sort(); save(); render();
+  }
+  function removeTime(date, t){
+    db.days[date] = (db.days[date]||[]).filter(x => x!==t);
+    if (!db.days[date].length) delete db.days[date];
+    save(); render();
+  }
+
+  $('punchNow').onclick = () => {
+    const today = ymd(new Date());
+    addTime(today, toHHMM(nowMin()));
+    if (navigator.vibrate) navigator.vibrate(30);
+  };
+  $('editDate').onchange = e => { if (e.target.value){ editDate = e.target.value; viewMonday = mondayOf(parseYmd(editDate)); render(); } };
+  $('addBtn').onclick = () => { const v = $('addTime').value; if (v){ addTime(editDate, v); $('addTime').value=''; } };
+  $('pasteBtn').onclick = () => {
+    const found = ($('paste').value.match(/\b([01]?\d|2[0-3])[:hH.]([0-5]\d)\b/g) || [])
+      .map(x => { const m = x.match(/(\d{1,2})[:hH.](\d{2})/); return m[1].padStart(2,'0')+':'+m[2]; });
+    if (!found.length){ alert('Não encontrei horários no texto.'); return; }
+    if (!confirm(`Lançar em ${editDate.split('-').reverse().join('/')}:\n${found.join('  ')}`)) return;
+    const arr = db.days[editDate] || (db.days[editDate] = []);
+    found.forEach(t => { if (!arr.includes(t)) arr.push(t); });
+    arr.sort(); save(); $('paste').value=''; render();
+  };
+  $('prevWk').onclick = () => { viewMonday = addDays(viewMonday,-7); renderWeek(); };
+  $('nextWk').onclick = () => { viewMonday = addDays(viewMonday,7); renderWeek(); };
+
+  // ajustes
+  const sMap = { sWeek:'week', sDay:'day', sThr:'thr', sBrk:'brk', sBank:'bank' };
+  Object.entries(sMap).forEach(([id,k]) => {
+    $(id).value = db.s[k];
+    $(id).onchange = e => { const v = parseFloat(e.target.value); if (!isNaN(v)){ db.s[k]=v; save(); render(); } };
+  });
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(db,null,1)],{type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'meu-ponto-backup-'+ymd(new Date())+'.json'; a.click();
+  };
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(txt => {
+      try { const d = JSON.parse(txt); if (!d.days) throw 0;
+        if (confirm('Substituir os dados atuais pelo backup?')){ db = { days:d.days, s:{...DEF,...d.s} }; save();
+          Object.entries(sMap).forEach(([id,k]) => $(id).value = db.s[k]); render(); }
+      } catch(_) { alert('Arquivo de backup inválido.'); }
+    });
+  };
+
+  render();
+  setInterval(render, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+  window.__ponto = { calcDay, exitFor, db: () => db, setDb: d => { db = d; save(); render(); } }; // para testes
+})();
+</script>
+</body>
+</html>
