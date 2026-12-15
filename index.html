@@ -137,6 +137,8 @@
       </div>
       <label>Banco inicial (horas, pode ser negativo, ex.: -1.5)</label>
       <input type="number" step="0.25" id="sBank">
+      <label>Alarme toca quantos minutos antes</label>
+      <input type="number" step="5" min="0" id="sWarn">
       <label>Nome do Atalho de alarme (app Atalhos)</label>
       <input type="text" id="sShortcut" placeholder="Alarme Ponto">
       <p class="sub">O banco acumulado soma o saldo de cada semana já encerrada (feito − meta) mais esse valor inicial.</p>
@@ -153,7 +155,7 @@
 <script>
 (() => {
   const KEY = 'meuponto.v1';
-  const DEF = { week: 30, day: 6, thr: 6, brk: 60, bank: 0 };
+  const DEF = { week: 30, day: 6, thr: 6, brk: 60, bank: 0, warn: 10 };
   let db = load();
   let viewMonday = mondayOf(new Date());
   let editDate = ymd(new Date());
@@ -260,7 +262,7 @@
 
     const ex = $('tdExit'), exw = $('tdExitWeek');
     ex.classList.add('hide'); exw.classList.add('hide');
-    const alarmBtn = t => `<button class="small" data-alarm="${toHHMM(t)}">⏰ Alarme</button>`;
+    const alarmBtn = t => { const a = t - (s.warn || 0); return `<button class="small" data-alarm="${toHHMM(a)}">⏰ ${toHHMM(a)}</button>`; };
     if (c.open !== null){
       if (dRem > 0){
         const t = exitFor(c, dGoal);
@@ -373,7 +375,7 @@
   $('nextWk').onclick = () => { viewMonday = addDays(viewMonday,7); renderWeek(); };
 
   // ajustes
-  const sMap = { sWeek:'week', sDay:'day', sThr:'thr', sBrk:'brk', sBank:'bank' };
+  const sMap = { sWeek:'week', sDay:'day', sThr:'thr', sBrk:'brk', sBank:'bank', sWarn:'warn' };
   Object.entries(sMap).forEach(([id,k]) => {
     $(id).value = db.s[k];
     $(id).onchange = e => { const v = parseFloat(e.target.value); if (!isNaN(v)){ db.s[k]=v; save(); render(); } };
